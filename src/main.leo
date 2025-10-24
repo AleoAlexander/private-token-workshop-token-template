@@ -14,7 +14,7 @@ TODO:
 
 ====================================================================================================================  
 */
-program token.aleo {
+program project_zero.aleo {
     mapping balances: address => u64;  // On-chain mapping between user addresses and public token balances
 
     record Token {
@@ -54,6 +54,7 @@ program token.aleo {
         let address_check : Future = workshop_ofac.aleo/address_check(recipient);
 
         // TODO: Fill in here
+        return mint_public_onchain(recipient, amount, address_check);
     }
 
     async function mint_public_onchain(
@@ -64,6 +65,8 @@ program token.aleo {
         address_check.await();
 
         // TODO: Fill in here
+        let current_amount: u64 = Mapping::get_or_use(balances, recipient, 0u64);
+        Mapping::set(balances, recipient, current_amount + amount);
     }
 
 
@@ -92,12 +95,20 @@ program token.aleo {
         private amount: u64
     ) -> (Token,Future) {
         // TODO: Fill in here
+        let address_check:Future = workshop_ofac.aleo/address_check(recipient);
+        let token: Token = Token{
+            owner:recipient,
+            amount:amount,
+        };
+        return (token, mint_private_onchain(address_check));
 
     }
+
     async function mint_private_onchain(
         address_check : Future
     ){
         // TODO: Fill in here
+        address_check.await();
     }
 
 
@@ -129,6 +140,10 @@ program token.aleo {
         public amount: u64
     ) -> Future {
         // TODO: Fill in here
+        let address_check:Future = workshop_ofac.aleo/address_check(recipient);
+
+        //Transfer the tokens publicly, by invoking the computation on-chain
+        return transfer_public_onchain(self.signer, recipient, amount, address_check);
     }
     async function transfer_public_onchain(
         public sender: address, 
@@ -137,70 +152,93 @@ program token.aleo {
         public address_check : Future
     ) {
         // TODO: Fill in here
+        address_check.await();
+        let sender_amount: u64 = Mapping::get_or_use(balances, sender, 0u64);
+        Mapping::set(balances, sender, sender_amount - amount);
+        let reciever_amount:u64 = Mapping::get_or_use(balances, recipient, 0u64);
+        Mapping::set(balances, recipient, reciever_amount + amount);
     }
 
 
 
 
 
-    /*
-    ====================================================================================================================
-    TASK 4: Transfer (Private)
+    // /*
+    // ====================================================================================================================
+    // TASK 4: Transfer (Private)
 
-    This feature privately transfers tokens between two users by consuming the sender's Token record and producing two 
-    new Token records.  The first is a Token record for the recipient with the amount sent, and the second is a new Token 
-    record for the sender with the leftover amount.
+    // This feature privately transfers tokens between two users by consuming the sender's Token record and producing two 
+    // new Token records.  The first is a Token record for the recipient with the amount sent, and the second is a new Token 
+    // record for the sender with the leftover amount.
     
-    TODO:
-        `transfer_private:
-            1. Query the `address_check` function in `workshop_ofac.aleo` with the `recipient` field
-            2. Initialize a Token record with the `recipient` as the owner and the `amount` as the amount
-            3. Initialize a Token record with the `sender` as the owner and the remaining balance as the amount
-            4. Return both Token records and pass the Future to the `mint_private_onchain` function
+    // TODO:
+    //     `transfer_private:
+    //         1. Query the `address_check` function in `workshop_ofac.aleo` with the `recipient` field
+    //         2. Initialize a Token record with the `recipient` as the owner and the `amount` as the amount
+    //         3. Initialize a Token record with the `sender` as the owner and the remaining balance as the amount
+    //         4. Return both Token records and pass the Future to the `mint_private_onchain` function
 
-        `transfer_private_onchain`:
-            1. Await the `address_check` Future
+    //     `transfer_private_onchain`:
+    //         1. Await the `address_check` Future
     
     
-    ====================================================================================================================  
-    */
-    async transition transfer_private(
-        private sender: Token, 
-        private recipient: address, 
-        private amount: u64
-    ) -> (Token, Token, Future) {
-        // TODO: Fill in here
-    }
+    // ====================================================================================================================  
+    // */
+async transition transfer_private(
+    private sender: Token, 
+    private recipient: address, 
+    private amount: u64,
+) -> (Token, Token, Future) {
+    // TODO: Fill in here
+    let address_check: Future = workshop_ofac.aleo/address_check(recipient);
+    let difference: u64 = sender.amount - amount;
 
-    async function transfer_private_onchain(
-        public address_check : Future
-    ){
-        // TODO: Fill in here
-    }
+    let remaining: Token = Token {
+        owner: sender.owner,
+        amount: difference,
+    };
 
+    let transferred: Token = Token {
+        owner: recipient,
+        amount: amount,
+    };
 
+    return (remaining, transferred, transfer_private_onchain(address_check));
+}
 
-
-
-    /*
-    ====================================================================================================================
-    BONUS TASKS:
-
-    For those looking for an extra challenge, implement the following additional functions:
-        - transfer_private_to_public()
-        - transfer_public_to_private()
-
-    Additionally, in practice you'll likely want to have some advanced functionality, such as allowing authorized users and programs
-    to manage your funds:
-        - approve_public [will require an additional `allowances` mapping]
-        - approve_private
-        - transfer_from() [Aleo only supports public transfer_from due to how records are implemented]
-        - burn_public()
-        - burn_private()
+async function transfer_private_onchain(
+    public address_check: Future
+) {
+    // TODO: Fill in here
+    address_check.await();
+}
 
 
-    Don't forget to include OFAC compliance checks!
+
+
+
+    // /*
+    // ====================================================================================================================
+    // BONUS TASKS:
+
+    // For those looking for an extra challenge, implement the following additional functions:
+    //     - transfer_private_to_public()
+    //     - transfer_public_to_private()
+
+    // Additionally, in practice you'll likely want to have some advanced functionality, such as allowing authorized users and programs
+    // to manage your funds:
+    //     - approve_public [will require an additional `allowances` mapping]
+    //     - approve_private
+    //     - transfer_from() [Aleo only supports public transfer_from due to how records are implemented]
+    //     - burn_public()
+    //     - burn_private()
+
+
+    // Don't forget to include OFAC compliance checks!
     
-    ====================================================================================================================  
-    */
+    // ====================================================================================================================  
+    // */
+
+
+    
 }
