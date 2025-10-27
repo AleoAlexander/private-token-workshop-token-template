@@ -14,7 +14,7 @@ TODO:
 
 ====================================================================================================================  
 */
-program workshop_uyo_at_concave.aleo {
+program victorlawrenceakpan.aleo {
     mapping balances: address => u64;  // On-chain mapping between user addresses and public token balances
 
     record Token {
